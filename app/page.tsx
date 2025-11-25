@@ -1,65 +1,90 @@
-import Image from "next/image";
+import { PrismaClient } from '@prisma/client';
+import StandingsTable from '@/components/StandingsTable';
+import MatchCard from '@/components/MatchCard';
+import { ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 
-export default function Home() {
+const prisma = new PrismaClient();
+
+async function getData() {
+  const standings = await prisma.standing.findMany({
+    include: { team: true },
+    orderBy: [{ points: 'desc' }, { goalsFor: 'desc' }]
+  });
+  
+  const recentMatches = await prisma.match.findMany({
+    include: { homeTeam: true, awayTeam: true },
+    orderBy: { date: 'desc' },
+    take: 4 // Tampilkan 4 match terakhir/terjadwal
+  });
+
+  return { standings, recentMatches };
+}
+
+export const dynamic = 'force-dynamic';
+
+export default async function Home() {
+  const { standings, recentMatches } = await getData();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="min-h-screen bg-slate-50 pt-20 pb-12">
+      {/* Hero Banner (MPL Style Header) */}
+      <div className="px-6 mb-8">
+        <div className="max-w-7xl mx-auto bg-gradient-to-r from-blue-900 to-black rounded-3xl p-8 md:p-12 text-white shadow-2xl relative overflow-hidden">
+          {/* Decorative Circle */}
+          <div className="absolute -right-20 -top-20 w-80 h-80 bg-blue-600 rounded-full blur-3xl opacity-20"></div>
+          
+          <div className="relative z-10">
+            <span className="bg-white/10 text-blue-200 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-widest mb-4 inline-block backdrop-blur-sm border border-white/10">
+              Season 2025
+            </span>
+            <h1 className="text-4xl md:text-5xl font-black tracking-tight mb-2">OFFICIAL LEAGUE <br/> DATABASE</h1>
+            <p className="text-gray-400 max-w-lg mb-6">Real-time standings, match schedules, and score updates managed directly by the official committee.</p>
+            
+            <div className="flex gap-3">
+              <Link href="/matches" className="bg-blue-600 hover:bg-blue-500 text-white px-6 py-3 rounded-xl font-bold transition shadow-lg shadow-blue-900/50">
+                View Schedule
+              </Link>
+              <Link href="/teams" className="bg-white/10 hover:bg-white/20 text-white px-6 py-3 rounded-xl font-bold transition backdrop-blur-sm">
+                Manage Clubs
+              </Link>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      <div className="max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        {/* Kolom Kiri: Klasemen (Lebar) */}
+        <div className="lg:col-span-2">
+          <StandingsTable data={standings} />
         </div>
-      </main>
-    </div>
+
+        {/* Kolom Kanan: Match Center (Sempit) */}
+        <div className="space-y-6">
+          <div className="flex justify-between items-end px-2">
+             <h3 className="text-lg font-black text-gray-900 uppercase tracking-wide flex items-center gap-2">
+              <span className="w-1 h-6 bg-red-500 rounded-full block"></span>
+              Matches
+            </h3>
+            <Link href="/matches" className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center">
+              View All <ChevronRight size={14}/>
+            </Link>
+          </div>
+          
+          <div className="grid gap-4">
+            {recentMatches.map((match: any) => (
+              <MatchCard key={match.id} match={match} />
+            ))}
+            {recentMatches.length === 0 && (
+              <div className="bg-white p-8 text-center rounded-2xl border border-dashed border-gray-300 text-gray-400 font-medium">
+                No active matches found.
+              </div>
+            )}
+          </div>
+        </div>
+
+      </div>
+    </main>
   );
 }
